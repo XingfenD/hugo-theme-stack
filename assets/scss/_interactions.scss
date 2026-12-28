@@ -56,7 +56,8 @@
 }
 
 // Fullscreen reading toggle button
-#fullscreen-reading-toggle {
+#fullscreen-reading-toggle,
+#reading-width-toggle {
     position: fixed;
     bottom: 30px;
     right: 86px;  // Position left of back-to-top button
@@ -79,7 +80,8 @@
     padding: 0;
 
     &.visible,
-    &.active {
+    &.active,
+    .fullscreen-reading & {
         opacity: 1;
         visibility: visible;
         transform: translateY(0);
@@ -97,6 +99,50 @@
 
     @media (prefers-reduced-motion: reduce) {
         transition: none;
+    }
+}
+
+#reading-width-toggle {
+    right: 142px;
+    display: none;
+
+    .fullscreen-reading & { display: flex; }
+    &:has(+ #reading-width-panel:popover-open) {
+        background: var(--accent-color);
+        color: var(--accent-color-text);
+    }
+}
+
+#reading-width-panel {
+    position: fixed;
+    inset: auto 30px 86px auto;
+    margin: 0;
+    width: 280px;
+    max-width: calc(100vw - 60px);
+    padding: 18px;
+    border: 1px solid var(--card-separator-color);
+    border-radius: var(--card-border-radius);
+    background: var(--card-background);
+    color: var(--card-text-color-main);
+    box-shadow: var(--shadow-l2);
+    font-size: 1.5rem;
+
+    label { font-weight: 600; }
+    output { float: right; font-variant-numeric: tabular-nums; }
+    input {
+        display: block;
+        width: 100%;
+        margin: 14px 0;
+        accent-color: var(--accent-color);
+        cursor: ew-resize;
+    }
+    button {
+        padding: 4px 0;
+        border: none;
+        background: none;
+        color: var(--accent-color);
+        cursor: pointer;
+        font-size: 1.4rem;
     }
 }
 
@@ -128,13 +174,23 @@ body.fullscreen-reading {
 
     // Leave the responsive TOC and its sticky positioning to the theme.
     .main-container {
-        max-width: 1680px;
+        max-width: none;
         --right-sidebar-max-width: clamp(250px, 21vw, 320px);
         justify-content: center;
     }
 
     .main.full-width {
-        max-width: 1280px;
+        max-width: var(--reading-width, 1280px);
+        --reading-min-width: 280px;
+
+        @media (max-width: 767px) {
+            align-self: center;
+        }
+
+        @include respond(md) {
+            --reading-min-width: 560px;
+            min-width: var(--reading-min-width);
+        }
     }
 
     .main-article {
