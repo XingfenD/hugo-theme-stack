@@ -1,13 +1,8 @@
-/**
- * Fullscreen reading mode for articles
- * Hides sidebars, navigation, and other distractions to focus on content
- */
+/** Fullscreen reading keeps the article and its table of contents. */
 export function setupFullscreenReading() {
-    // Only run on article pages
-    if (!document.querySelector('.article-page')) return;
-
-    const articleContent = document.querySelector('.article-content');
-    if (!articleContent) return;
+    const article = document.querySelector('.article-page .main-article');
+    const content = article?.querySelector('.article-content');
+    if (!article || !content) return;
 
     // Create fullscreen toggle button
     const button = document.createElement('button');
@@ -19,55 +14,42 @@ export function setupFullscreenReading() {
     button.title = '全屏阅读';
     button.setAttribute('aria-pressed', 'false');
 
-    // Insert button after the article
-    const article = document.querySelector('.main-article');
-    if (article) {
-        article.appendChild(button);
-    }
+    article.appendChild(button);
 
-    let isFullscreen = false;
+    const setFullscreen = (enabled: boolean) => {
+        // Ignore the trailing lines of the preceding block near the top edge.
+        const blocks = content.querySelectorAll('h2, h3, h4, p, li, figure, tr, pre, blockquote');
+        const anchor = Array.from(blocks).find(el => {
+            const rect = el.getBoundingClientRect();
+            return rect.height > 0 && rect.top < window.innerHeight && (rect.top >= -1 || rect.bottom > 80);
+        });
+        const top = anchor?.getBoundingClientRect().top;
 
-    const enterFullscreen = () => {
-        isFullscreen = true;
-        document.body.classList.add('fullscreen-reading');
-        button.classList.add('active');
-        button.setAttribute('aria-pressed', 'true');
-        button.title = '退出全屏 (Esc)';
-        
-        // Store scroll position
-        button.dataset.scrollY = window.scrollY.toString();
-        
-        // Scroll to top of article content
-        const articleElement = document.querySelector('.main-article');
-        if (articleElement) {
-            articleElement.scrollIntoView({ behavior: 'smooth' });
+        const updateLayout = () => {
+            document.body.classList.toggle('fullscreen-reading', enabled);
+            button.classList.toggle('active', enabled);
+            button.setAttribute('aria-pressed', String(enabled));
+            button.title = enabled ? '退出全屏 (Esc)' : '全屏阅读';
+
+            if (anchor && top !== undefined) {
+                window.scrollBy({ top: anchor.getBoundingClientRect().top - top, behavior: 'instant' });
+            }
+        };
+
+        if (document.startViewTransition && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            document.startViewTransition(updateLayout);
+        } else {
+            updateLayout();
         }
-    };
-
-    const exitFullscreen = () => {
-        isFullscreen = false;
-        document.body.classList.remove('fullscreen-reading');
-        button.classList.remove('active');
-        button.setAttribute('aria-pressed', 'false');
-        button.title = '全屏阅读';
-        
-        // Restore scroll position
-        const scrollY = parseInt(button.dataset.scrollY || '0');
-        window.scrollTo({ top: scrollY, behavior: 'smooth' });
     };
 
     button.addEventListener('click', () => {
-        if (isFullscreen) {
-            exitFullscreen();
-        } else {
-            enterFullscreen();
-        }
+        setFullscreen(!document.body.classList.contains('fullscreen-reading'));
     });
 
-    // Exit fullscreen on Escape key
-    document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && isFullscreen) {
-            exitFullscreen();
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && !event.defaultPrevented && document.body.classList.contains('fullscreen-reading')) {
+            setFullscreen(false);
         }
     });
 
