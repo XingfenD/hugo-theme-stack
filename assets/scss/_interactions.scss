@@ -56,7 +56,8 @@
 }
 
 // Fullscreen reading toggle button
-#fullscreen-reading-toggle {
+#fullscreen-reading-toggle,
+#reading-width-toggle {
     position: fixed;
     bottom: 30px;
     right: 86px;  // Position left of back-to-top button
@@ -79,7 +80,8 @@
     padding: 0;
 
     &.visible,
-    &.active {
+    &.active,
+    .fullscreen-reading & {
         opacity: 1;
         visibility: visible;
         transform: translateY(0);
@@ -100,78 +102,99 @@
     }
 }
 
-// Fullscreen reading mode
+#reading-width-toggle {
+    right: 142px;
+    display: none;
+
+    .fullscreen-reading & { display: flex; }
+    &:has(+ #reading-width-panel:popover-open) {
+        background: var(--accent-color);
+        color: var(--accent-color-text);
+    }
+}
+
+#reading-width-panel {
+    position: fixed;
+    inset: auto 30px 86px auto;
+    margin: 0;
+    width: 280px;
+    max-width: calc(100vw - 60px);
+    padding: 18px;
+    border: 1px solid var(--card-separator-color);
+    border-radius: var(--card-border-radius);
+    background: var(--card-background);
+    color: var(--card-text-color-main);
+    box-shadow: var(--shadow-l2);
+    font-size: 1.5rem;
+
+    label { font-weight: 600; }
+    output { float: right; font-variant-numeric: tabular-nums; }
+    input {
+        display: block;
+        width: 100%;
+        margin: 14px 0;
+        accent-color: var(--accent-color);
+        cursor: ew-resize;
+    }
+    button {
+        padding: 4px 0;
+        border: none;
+        background: none;
+        color: var(--accent-color);
+        cursor: pointer;
+        font-size: 1.4rem;
+    }
+}
+
+// Capture the sidebar separately so the article can crossfade without reflowing each frame.
+@media (prefers-reduced-motion: no-preference) {
+    .article-page .left-sidebar {
+        view-transition-name: reading-sidebar;
+    }
+
+    ::view-transition-old(reading-sidebar) {
+        animation: reading-sidebar-out 220ms ease-in both;
+    }
+
+    ::view-transition-new(reading-sidebar) {
+        animation: reading-sidebar-out 220ms ease-out reverse both;
+    }
+}
+
+@keyframes reading-sidebar-out {
+    to { opacity: 0; transform: translateX(-24px); }
+}
+
 body.fullscreen-reading {
-    overflow: hidden;
-
-    // Hide sidebars
     .left-sidebar,
-    .right-sidebar {
-        display: none !important;
+    .site-footer,
+    #reading-progress-bar {
+        display: none;
     }
 
-    // Hide footer
-    .site-footer {
-        display: none !important;
+    // Leave the responsive TOC and its sticky positioning to the theme.
+    .main-container {
+        max-width: none;
+        --right-sidebar-max-width: clamp(250px, 21vw, 320px);
+        justify-content: center;
     }
 
-    // Center main content with max width
     .main.full-width {
-        max-width: 900px !important;
-        margin: 0 auto !important;
-        padding: 0 20px !important;
+        max-width: var(--reading-width, 1280px);
+        --reading-min-width: 280px;
+
+        @media (max-width: 767px) {
+            align-self: center;
+        }
+
+        @include respond(md) {
+            --reading-min-width: 560px;
+            min-width: var(--reading-min-width);
+        }
     }
 
-    // Ensure article and bottom sections share the same width
-    .main-article,
-    .collection-nav,
-    .related-content,
-    .article-comments {
-        max-width: 100%;
-    }
-
-    // Style the article for better reading
     .main-article {
         border-radius: 0;
         box-shadow: none;
-    }
-
-    // Ensure article content is readable (keep padding for heading borders)
-    .article-content {
-        padding: 0 var(--card-padding);
-    }
-
-    // Compensate article-content padding for bottom sections
-    .collection-nav,
-    .related-content,
-    .article-comments,
-    .article-footer {
-        padding-left: var(--card-padding);
-        padding-right: var(--card-padding);
-    }
-
-    // Keep back-to-top button visible
-    #back-to-top {
-        display: flex !important;
-    }
-
-    // Hide reading progress bar only
-    #reading-progress-bar {
-        display: none !important;
-    }
-
-    // Style bottom sections (collection nav, comments, etc.)
-    .collection-nav,
-    .related-content,
-    .comments {
-        margin-left: auto;
-        margin-right: auto;
-    }
-
-    // Mobile adjustments
-    @media (max-width: 768px) {
-        .main.full-width {
-            padding: 0 10px !important;
-        }
     }
 }
